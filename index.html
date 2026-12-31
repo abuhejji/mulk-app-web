@@ -1,0 +1,322 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1"/>
+<title>Mulk — The GCC Possession Wallet</title>
+<link href="https://unpkg.com/maplibre-gl@3.6.2/dist/maplibre-gl.css" rel="stylesheet"/>
+<script src="https://unpkg.com/maplibre-gl@3.6.2/dist/maplibre-gl.js"></script>
+<style>
+  :root{color-scheme:dark;--bg:#070d1a;--bg2:#0a1322;--card:#0d1526;--card2:#14213c;--gold:#c9a24b;--gold2:#e6c37a;--text:#f2f5fa;--mut:#8b99b8;--faint:#5a688a;--line:rgba(255,255,255,.09);--up:#2ebd85;--down:#f6465d;--navy:#1a2a5e}
+  *{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Arial,sans-serif}
+  body{background:#05070f;-webkit-font-smoothing:antialiased;display:flex;flex-direction:column;align-items:center;padding:16px;gap:10px;min-height:100vh}
+  .hint{color:#8b99b8;font-size:12.5px;text-align:center;max-width:390px}
+  .phone{width:392px;max-width:100%;height:810px;background:var(--bg);border:10px solid #10151f;border-radius:46px;box-shadow:0 20px 60px rgba(0,0,0,.5);overflow:hidden;position:relative;display:flex;flex-direction:column}
+  .notch{position:absolute;top:0;left:50%;transform:translateX(-50%);width:150px;height:26px;background:#10151f;border-radius:0 0 16px 16px;z-index:60}
+  .status{height:38px;display:flex;align-items:center;justify-content:space-between;padding:0 24px;color:var(--text);font-size:12px;font-weight:600;flex:0 0 auto}
+  .screen{flex:1;overflow-y:auto;padding:4px 16px 18px}
+  .screen::-webkit-scrollbar{width:0}
+  .tabbar{flex:0 0 auto;display:flex;border-top:1px solid var(--line);background:#0a111f;padding:7px 2px 12px}
+  .tab{flex:1;background:none;border:0;color:var(--faint);font-size:9.5px;font-weight:600;display:flex;flex-direction:column;align-items:center;gap:3px;cursor:pointer}
+  .tab svg{width:21px;height:21px;stroke:currentColor;fill:none;stroke-width:1.9}
+  .tab.on{color:var(--gold)}
+  .word{font-size:17px;font-weight:800;letter-spacing:.2em}.word b{color:var(--gold)}
+  .top{display:flex;justify-content:space-between;align-items:center;padding:10px 2px 8px}
+  .rowtop{display:flex;align-items:center;gap:10px}
+  .bell{position:relative;width:34px;height:34px;border-radius:50%;background:var(--card);border:1px solid var(--line);display:flex;align-items:center;justify-content:center;color:var(--mut);cursor:pointer}
+  .bell b{position:absolute;top:-4px;right:-4px;background:var(--gold);color:#0a1120;font-size:9px;font-weight:800;border-radius:50%;width:16px;height:16px;display:flex;align-items:center;justify-content:center}
+  .curbtn{background:var(--gold);color:#0a1120;border:0;border-radius:999px;padding:7px 12px;font-weight:800;font-size:12px;cursor:pointer}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:16px;margin-bottom:12px}
+  .lab{color:var(--mut);font-size:12px}
+  .nw{font-size:34px;font-weight:800;margin-top:4px}.nw small{font-size:15px;color:var(--mut);font-weight:700}
+  .up{color:var(--up)}.down{color:var(--down)}
+  .chg{display:inline-block;background:rgba(46,189,133,.14);color:var(--up);font-weight:700;font-size:12px;padding:5px 10px;border-radius:999px}
+  .sec{font-size:14px;font-weight:800;margin:16px 2px 8px;display:flex;justify-content:space-between;align-items:center}
+  .row{display:flex;align-items:center;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:13px;margin-bottom:8px;cursor:pointer}
+  .row .ic{font-size:20px;margin-right:12px;width:38px;height:38px;border-radius:10px;background:var(--card2);display:flex;align-items:center;justify-content:center;flex:0 0 auto}
+  .nm{font-weight:700;font-size:14px}.ds{color:var(--mut);font-size:12px;margin-top:1px}
+  .rt{margin-left:auto;text-align:right;padding-left:8px}
+  .pill{font-size:10px;font-weight:800;padding:3px 9px;border-radius:999px}
+  .pill.soon{background:#1c2436;color:var(--faint)}
+  .pill.live{background:rgba(46,189,133,.14);color:var(--up)}
+  .pill.kyc{background:rgba(46,189,133,.12);color:var(--up);font-size:10px}
+  .btn{display:block;width:100%;text-align:center;border:1px solid var(--gold);color:var(--gold);background:none;border-radius:999px;padding:13px;font-weight:800;font-size:14px;margin-top:8px;cursor:pointer}
+  .btn.solid{background:var(--gold);color:#0a1120;border-color:var(--gold)}
+  .btn.sm{padding:8px 14px;font-size:12px;display:inline-block;width:auto;margin:0}
+  .seg{display:inline-flex;background:var(--card);border:1px solid var(--line);border-radius:999px;padding:3px;gap:2px}
+  .seg button{border:0;background:none;color:var(--mut);font-weight:700;font-size:12px;padding:6px 12px;border-radius:999px;cursor:pointer}
+  .seg button.on{background:var(--gold);color:#0a1120}
+  .chips{display:flex;gap:7px;flex-wrap:wrap}
+  .chip{border:1px solid var(--line);background:var(--card);color:var(--text);border-radius:999px;padding:7px 12px;font-size:12px;font-weight:700;cursor:pointer}
+  .chip.on{background:var(--gold);color:#0a1120;border-color:var(--gold)}
+  .des{background:var(--bg2);border:1px solid var(--line);border-radius:14px;padding:13px;margin:-4px 0 10px}
+  .barbg{height:6px;border-radius:99px;background:#0c1322;overflow:hidden}.bar{height:100%;background:var(--gold);border-radius:99px}
+  .drow{display:flex;justify-content:space-between;font-size:12px;margin-bottom:4px}
+  .muted{color:var(--mut)}
+  .pulse{display:flex;gap:10px;margin-top:11px}.pulse .d{width:26px;height:26px;border-radius:8px;background:var(--card2);display:flex;align-items:center;justify-content:center;flex:0 0 auto;font-size:13px}
+  .pulse .tx{font-size:12.5px;line-height:1.45;color:var(--text)}.pulse .tx b{color:var(--gold2)}
+  .news{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:13px;margin-bottom:8px}
+  .news .t{font-weight:700;font-size:13px;line-height:1.35}.news .m{color:var(--faint);font-size:11px;margin-top:5px}
+  .mapbox{position:relative;height:230px;border-radius:14px;overflow:hidden;border:1px solid var(--line);background:#0b182b}
+  .mapbox.sm{height:150px}
+  .maplibregl-popup{max-width:220px!important}
+  .maplibregl-popup-content{background:#0d1526;color:#f2f5fa;border:1px solid rgba(255,255,255,.12);border-radius:12px;padding:10px 12px;font-family:inherit}
+  .maplibregl-popup-content .pt{font-weight:800;font-size:13px}.maplibregl-popup-content .pd{color:#8b99b8;font-size:11px;margin-top:2px}.maplibregl-popup-content .pv{color:#e6c37a;font-weight:800;margin-top:4px}
+  .maplibregl-popup-anchor-bottom .maplibregl-popup-tip{border-top-color:#0d1526}
+  .maplibregl-popup-close-button{color:#8b99b8;font-size:16px}
+  .mk{width:16px;height:16px;background:var(--gold);border:2px solid #0a1120;border-radius:50% 50% 50% 0;transform:rotate(-45deg);cursor:pointer;box-shadow:0 1px 4px rgba(0,0,0,.5)}
+  .mk.own{background:var(--up)}
+  .val{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px;text-align:center;margin-top:12px}
+  .val .amt{font-size:22px;font-weight:800;margin-top:6px}
+  .overlay{position:absolute;inset:0;background:rgba(3,6,14,.72);display:none;align-items:flex-end;z-index:70}
+  .sheet{background:#0b1322;border-top:1px solid var(--line);border-radius:20px 20px 0 0;padding:20px 18px 26px;width:100%;max-height:88%;overflow-y:auto}
+  .feat{display:flex;gap:10px;margin:9px 0;font-size:13px}.feat b{color:var(--gold)}
+  .back{background:none;border:0;color:var(--gold);font-weight:700;font-size:14px;cursor:pointer;padding:6px 0}
+  .inp{width:100%;background:var(--card2);border:1px solid var(--line);border-radius:12px;padding:13px;color:var(--text);font-size:14px;margin-top:10px}
+  .auth{flex:1;display:flex;flex-direction:column;justify-content:center;padding:28px 22px}
+  .center{text-align:center}
+  .gall{display:flex;gap:8px;overflow-x:auto;padding-bottom:4px}
+  .gall div{flex:0 0 auto;width:120px;height:82px;border-radius:12px;border:1px solid var(--line);display:flex;align-items:center;justify-content:center;font-size:30px}
+  .kv{display:flex;justify-content:space-between;font-size:13px;padding:8px 0;border-bottom:1px solid var(--line)}
+  .kv span:first-child{color:var(--mut)}
+  .doc{display:flex;align-items:center;gap:10px;background:var(--card2);border:1px solid var(--line);border-radius:12px;padding:11px;margin-bottom:8px;font-size:13px}
+  .verified{display:inline-flex;align-items:center;gap:5px;background:rgba(46,189,133,.13);color:var(--up);font-weight:700;font-size:11px;padding:4px 10px;border-radius:999px}
+</style>
+</head>
+<body>
+<div class="hint">Mulk — full working prototype. Register/log in to enter. Bottom tabs navigate. Market has a live map; Portfolio shows net worth, your week &amp; each property (tap to open the full detail + area analytics); Assets → Number plates opens the real plate valuation tool; Profile sets currency, Mulk Plus &amp; sign out.</div>
+<div class="phone">
+  <div class="notch"></div>
+  <div class="status"><span>9:41</span><span>●●● ⌟ 100%</span></div>
+  <div class="screen" id="screen"></div>
+  <div class="tabbar" id="tabbar" style="display:none"></div>
+
+  <div class="overlay" id="propOverlay"><div class="sheet" id="propSheet"></div></div>
+
+  <div class="overlay" id="plusOverlay"><div class="sheet">
+    <button class="back" id="plusClose">Close</button>
+    <div style="color:var(--gold2);font-weight:800;font-size:22px;margin-top:6px">Mulk Plus ✦</div>
+    <div class="muted" style="margin-top:6px;font-size:13px">Everything in the free wallet, plus the tools serious owners want.</div>
+    <div class="feat"><b>✦</b><div>Live market valuations with history &amp; alerts</div></div>
+    <div class="feat"><b>✦</b><div>Full Area Desirability breakdown on every property</div></div>
+    <div class="feat"><b>✦</b><div>Verified off-market listings &amp; buyer signals</div></div>
+    <div class="feat"><b>✦</b><div>Priority valuation &amp; ownership-verification review</div></div>
+    <button class="btn solid" style="margin-top:16px">Subscribe · <span id="plusPrice">BHD 11.3</span>/mo</button>
+    <div class="muted center" style="font-size:11px;margin-top:8px">or <span id="plusYr">BHD 113</span>/year · billed via App Store / Google Play (RevenueCat)</div>
+  </div></div>
+</div>
+
+<script>
+var FX={USD:1,AED:3.6725,SAR:3.75,QAR:3.64,OMR:.3845,BHD:.376,KWD:.307};
+var CURS=["BHD","USD","AED","SAR","QAR","OMR","KWD"];
+var cur="BHD";
+function money(usd){var v=usd*FX[cur],s;if(v>=1e6)s=(v/1e6).toFixed(2)+"M";else if(v>=1e3)s=Math.round(v/1e3)+"k";else s=Math.round(v).toLocaleString();return cur+" "+s;}
+var NW_USD=6037000;
+var authed=false, tab="portfolio", openProp=null, mktView="list", mktMarket="on", newsLang="en";
+
+var assets=[
+  {ic:"🏢",nm:"Real estate",ds:"3 properties · 2 cities",usd:4920000,delta:3.1},
+  {ic:"🔢",nm:"Number plates",ds:"4 plates",usd:1117000,delta:8.4},
+  {ic:"⌚",nm:"Watches",ds:"Catalogue ready",soon:true},
+  {ic:"🚗",nm:"Cars",ds:"Gulf market",soon:true},
+  {ic:"👜",nm:"Bags",ds:"Branded leather",soon:true},
+];
+var props=[
+  {ic:"🏢",nm:"Al Seef Tower",area:"Seef District",city:"Manama",type:"Commercial",usd:3650000,d:4.1,score:86,label:"High demand",beds:0,baths:0,sqm:1180,rental:"Leased · BHD 14,500/mo",lng:50.541,lat:26.244,ph:["🏢","🏙️","🛗","🅿️"]},
+  {ic:"🏠",nm:"Juffair Residence",area:"Juffair",city:"Manama",type:"Apartment",usd:980000,d:2.3,score:72,label:"Sought-after",beds:3,baths:3,sqm:185,rental:"Owner-occupied",lng:50.602,lat:26.213,ph:["🏠","🛋️","🍳","🌇"]},
+  {ic:"🏖️",nm:"Amwaj Villa",area:"Amwaj Islands",city:"Muharraq",type:"Villa",usd:1290000,d:-1.2,score:68,label:"Sought-after",beds:5,baths:6,sqm:430,rental:"Listed off-market",lng:50.661,lat:26.289,ph:["🏖️","🏡","🏊","🌊"]},
+];
+var listings=[
+  {ic:"🌍",t:"RB land, corner plot",area:"Malkiya",d:"347 m² · 28.5 BD/ft²",usd:283000,lng:50.459,lat:26.095},
+  {ic:"🏠",t:"4-bed villa",area:"Isa Town",d:"300 m² · 7 bed · 4 bath",usd:452000,lng:50.548,lat:26.173},
+  {ic:"🏢",t:"2-bed apartment, sea view",area:"Juffair",d:"118 m² · 645 BHD/m²",usd:218000,lng:50.605,lat:26.210},
+  {ic:"🌍",t:"RA land",area:"Saar",d:"412 m² · 32.7 BD/ft²",usd:386000,lng:50.502,lat:26.183},
+];
+var news={en:[
+  {t:"GCC real-estate transactions climb as Gulf cities draw record investment",m:"Gulf Business · 2h ago"},
+  {t:"Saudi MoJ: Q1 2026 property deals up on prior quarter",m:"Argaam · 5h ago"},
+  {t:"Rare Dubai single-digit plate fetches record at auction",m:"The National · 1d ago"},
+  {t:"Patek Philippe steel sports models hold value in regional market",m:"Hodinkee · 2d ago"},
+],ar:[
+  {t:"ارتفاع تعاملات العقار الخليجي مع تدفق الاستثمارات على مدن الخليج",m:"الخليج · قبل ساعتين"},
+  {t:"وزارة العدل السعودية: صفقات الربع الأول 2026 تتجاوز الربع السابق",m:"أرقام · قبل 5 ساعات"},
+  {t:"لوحة دبي أحادية الرقم تحقق رقماً قياسياً في مزاد",m:"العربية · قبل يوم"},
+]};
+var owned=[
+  {c:"Dubai",n:"A 51651",usd:160000/3.6725},
+  {c:"Bahrain",n:"344992",usd:6000*1000/376},
+  {c:"Kuwait",n:"10 · 45820",usd:300000/0.307},
+  {c:"Saudi Arabia",n:"9451 أ ب ح",usd:45000/3.75},
+];
+
+var screen=document.getElementById("screen"), tabbar=document.getElementById("tabbar");
+var maps={}; // live map instances keyed by container id
+
+function auth(){
+  return '<div class="auth"><div class="center"><div class="word" style="font-size:30px">MULK<b>.</b></div><div class="muted" style="margin-top:8px">The GCC possession wallet — real estate, plates &amp; collectibles in one place.</div></div>'+
+    '<input class="inp" placeholder="Email" value="member@mulkapp.com"><input class="inp" type="password" placeholder="Password" value="••••••••">'+
+    '<button class="btn solid" id="loginBtn" style="margin-top:16px">Log in</button>'+
+    '<button class="btn" id="registerBtn">Create an account</button>'+
+    '<div class="muted center" style="font-size:11px;margin-top:14px">Identity check is only required later, for a significant exchange.</div></div>';
+}
+
+function topbar(title){return '<div class="top"><div class="word">'+(title||'MULK<b>.</b>')+'</div><div class="rowtop"><div class="bell">🔔<b>4</b></div><button class="curbtn" id="curBtn">'+cur+'</button></div></div>';}
+
+function portfolio(){
+  var propRows=props.map(function(p,i){
+    return '<div class="row prop" data-i="'+i+'"><div class="ic">'+p.ic+'</div><div><div class="nm">'+p.nm+'</div><div class="ds">'+p.area+' · '+p.type+' · tap for detail ›</div></div><div class="rt"><div class="nm">'+money(p.usd)+'</div><div class="'+(p.d>=0?'up':'down')+'" style="font-size:12px">'+(p.d>=0?'+':'')+p.d+'% · 1Y</div></div></div>';
+  }).join("");
+  return topbar()+
+    '<div class="lab" style="margin-top:4px">Net worth</div><div class="nw"><small>'+cur+' </small>'+money(NW_USD).replace(cur+" ","")+'</div>'+
+    '<div style="margin-top:8px"><span class="chg">▲ +4.2% · 1Y</span> <span class="muted" style="font-size:12px">updated today · 4 asset classes</span></div>'+
+    '<div class="card" style="margin-top:14px"><div style="display:flex;justify-content:space-between"><div class="nm">Your week</div><div class="muted" style="font-size:12px">Sun 12 Jul</div></div>'+
+      pulseRow("▲","+ <b>"+money(4521)+" (+0.4%)</b> this week — driven by new land comparables in Saar.")+
+      pulseRow("◎","<b>2 new listings</b> near Amwaj Villa — median asking up 1.2%.")+
+      pulseRow("👥","<b>3 verified buyers</b> viewed your off-market listing; 1 requested contact.")+
+      '<div class="muted" style="font-size:11px;margin-top:10px">The full pulse lands every Sunday — manage alerts in Profile.</div></div>'+
+    '<div class="card"><div style="display:flex;justify-content:space-between;align-items:center"><div class="nm">Portfolio history</div><div class="seg"><button>1M</button><button>6M</button><button class="on">1Y</button><button>5Y</button></div></div>'+spark()+'</div>'+
+    '<div class="sec">Assets by class</div>'+assets.slice(0,2).map(assetRow).join("")+
+    '<div class="sec">Your properties <span class="muted" style="font-weight:600;font-size:12px">tap to open</span></div>'+propRows+
+    '<button class="btn">＋ Add a property</button>';
+}
+
+function propSheet(i){
+  var p=props[i];
+  var sp=propSpark(p.d);
+  return '<button class="back" id="propClose">‹ Close</button>'+
+    '<div style="display:flex;justify-content:space-between;align-items:flex-start;margin-top:4px"><div><div style="font-size:20px;font-weight:800">'+p.nm+'</div><div class="muted" style="font-size:13px">'+p.area+' · '+p.city+' · '+p.type+'</div></div><div class="rt"><div style="font-size:20px;font-weight:800">'+money(p.usd)+'</div><div class="'+(p.d>=0?'up':'down')+'" style="font-size:12px">'+(p.d>=0?'▲ +':'▼ ')+p.d+'% · 1Y</div></div></div>'+
+    '<div class="gall" style="margin-top:14px">'+p.ph.map(function(e){return '<div>'+e+'</div>';}).join("")+'</div>'+
+    '<div class="verified" style="margin-top:12px">🛡️ Ownership verified · title deed matched to registry</div>'+
+    '<div class="sec" style="margin-top:14px">Price history · this property</div>'+sp+
+    '<div style="display:flex;justify-content:space-between;font-size:11px;margin-top:2px"><span class="muted">Last 12 months</span><span class="'+(p.d>=0?'up':'down')+'" style="font-weight:700">'+(p.d>=0?'▲ +':'▼ ')+p.d+'%</span></div>'+
+    '<div class="sec">Details</div>'+
+    '<div class="card" style="margin:0 0 12px">'+kv("Size",p.sqm+" m²")+(p.beds?kv("Bedrooms",p.beds)+kv("Bathrooms",p.baths):"")+kv("Rental status",p.rental)+kv("Est. value",money(p.usd))+'</div>'+
+    '<div class="sec">Documents</div>'+
+    '<div class="doc">📄 <div style="flex:1">Title deed <div class="muted" style="font-size:11px">Verified · '+p.city+' registry</div></div><span class="verified">✓</span></div>'+
+    '<div class="doc">🧾 <div style="flex:1">Purchase contract <div class="muted" style="font-size:11px">Stored in vault</div></div></div>'+
+    '<div class="sec">Location</div>'+
+    '<div class="mapbox sm" id="pmap'+i+'"></div>'+
+    '<div style="display:flex;gap:8px;margin-top:8px"><a class="btn sm" style="flex:1;text-align:center;text-decoration:none" target="_blank" href="https://www.google.com/maps/search/?api=1&query='+p.lat+','+p.lng+'">Google Maps</a><a class="btn sm" style="flex:1;text-align:center;text-decoration:none" target="_blank" href="https://maps.apple.com/?ll='+p.lat+','+p.lng+'">Apple Maps</a></div>'+
+    '<div class="sec" style="margin-top:16px">Area analytics <span class="muted" style="font-weight:600;font-size:11px">Google + OpenStreetMap</span></div>'+
+    '<div class="des"><div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px"><div><div class="lab">Area Desirability</div><div class="up" style="font-size:12px;font-weight:700">'+p.label+'</div></div><div style="font-size:26px;font-weight:800;color:var(--gold2)">'+p.score+'<span class="muted" style="font-size:11px">/100</span></div></div>'+
+      barRow("Amenity density",p.score)+barRow("Nearby rating",Math.round(p.score*0.95))+barRow("Search interest (Google Trends)",Math.round(p.score*0.8))+barRow("Transit &amp; walkability",Math.round(p.score*0.88))+
+      '<div class="muted" style="font-size:10px;margin-top:6px">Signals cached per district · ~1 Google call / area / month</div></div>'+
+    '<button class="btn">List this property off-market</button>';
+}
+
+function assetRow(a){return '<div class="row"><div class="ic">'+a.ic+'</div><div><div class="nm">'+a.nm+'</div><div class="ds">'+a.ds+'</div></div><div class="rt">'+(a.soon?'<span class="pill soon">SOON</span>':'<div class="nm">'+money(a.usd)+'</div><div class="up" style="font-size:12px">+'+a.delta+'%</div>')+'</div></div>';}
+function kv(k,v){return '<div class="kv"><span>'+k+'</span><span style="font-weight:700">'+v+'</span></div>';}
+function barRow(l,p){return '<div class="drow"><span>'+l+'</span><span style="color:var(--gold2);font-weight:700">'+p+'</span></div><div class="barbg" style="margin-bottom:9px"><div class="bar" style="width:'+p+'%"></div></div>';}
+function pulseRow(i,t){return '<div class="pulse"><div class="d">'+i+'</div><div class="tx">'+t+'</div></div>';}
+function spark(){var pts="0,42 30,38 60,40 90,32 120,28 150,30 180,22 210,18 240,20 270,12 300,9";return '<svg viewBox="0 0 300 50" style="width:100%;height:64px;margin-top:10px"><polyline points="0,50 '+pts+' 300,50" fill="rgba(201,162,75,.12)"/><polyline points="'+pts+'" fill="none" stroke="#c9a24b" stroke-width="2"/></svg><div class="muted" style="font-size:11px;margin-top:4px">1Y: <span class="up">+1.2%</span></div>';}
+function propSpark(delta){var up=delta>=0,col=up?"#2ebd85":"#f6465d",n=12,pts=[],y=30;for(var i=0;i<=n;i++){y+=(up?-1:1)*(Math.sin(i*1.3)*2.5+(Math.abs(delta)/4));y=Math.max(6,Math.min(46,y));pts.push((i*(300/n)).toFixed(0)+","+y.toFixed(0));}var p=pts.join(" ");return '<svg viewBox="0 0 300 52" style="width:100%;height:56px"><polyline points="0,52 '+p+' 300,52" fill="'+(up?"rgba(46,189,133,.12)":"rgba(246,69,93,.12)")+'"/><polyline points="'+p+'" fill="none" stroke="'+col+'" stroke-width="2"/></svg>';}
+
+function market(){
+  var sub='<div class="seg" style="margin:4px 0 12px"><button class="'+(mktView==="list"?"on":"")+'" data-mv="list">List</button><button class="'+(mktView==="map"?"on":"")+'" data-mv="map">Map</button><button class="'+(mktView==="an"?"on":"")+'" data-mv="an">Analytics</button></div>';
+  var body;
+  if(mktView==="map"){
+    body='<div class="mapbox" id="mktmap"></div><div class="muted" style="font-size:12px;margin-top:10px">Tap a pin to see the listing. <span class="up">●</span> your properties · <span style="color:var(--gold)">●</span> on-market. Map data © OpenStreetMap (free).</div>';
+  } else if(mktView==="an"){
+    var st=[["Saudi deals · Q1 2026","32,586","new"],["Total transactions","261k+","Saudi"],["Dubai transactions","43,440","loaded"],["Median · Bahrain res.","BHD 480/m²","+2.1%"],["Neighbourhoods","900+","GCC"],["News items · 24h","573","live"]];
+    body='<div style="display:flex;flex-wrap:wrap;gap:10px">'+st.map(function(s){return '<div class="card" style="flex-basis:47%;margin:0"><div style="color:var(--gold2);font-size:22px;font-weight:800">'+s[1]+'</div><div class="lab" style="margin-top:4px">'+s[0]+'</div><div class="up" style="font-size:11px;margin-top:2px">'+s[2]+'</div></div>';}).join("")+'</div>';
+  } else if(mktMarket==="off"){
+    body='<div class="card center" style="padding:28px 16px"><div style="font-size:34px">🔒</div><div class="nm" style="margin-top:8px">Off-market listings</div><div class="muted" style="font-size:12.5px;margin-top:6px;line-height:1.5">Private deals shared only with verified owners. Sellers stay anonymous until they choose to connect — no brokers, no public ads.</div><button class="btn solid" style="margin-top:14px">Request access ✦ Mulk Plus</button></div>';
+  } else {
+    body=listings.map(function(l){return '<div class="row" style="flex-wrap:wrap"><div class="ic">'+l.ic+'</div><div style="flex:1"><div class="nm">'+l.t+'</div><div class="ds">'+l.area+' · '+l.d+'</div><div class="muted" style="font-size:11px;margin-top:2px">Owner verified · <span class="pill kyc">deed ✓</span></div></div><div class="rt"><div class="nm">'+money(l.usd)+'</div><button class="btn sm" style="margin-top:6px">Message</button></div></div>';}).join("");
+  }
+  return '<div class="top"><div class="word">MULK MARKET</div><button class="curbtn" id="curBtn">'+cur+'</button></div>'+
+    '<div class="seg" style="margin-bottom:10px"><button class="'+(mktMarket==="on"?"on":"")+'" data-mkt="on">On the market</button><button class="'+(mktMarket==="off"?"on":"")+'" data-mkt="off">Off market 🔒</button></div>'+
+    '<div class="muted" style="font-size:12px;margin-bottom:8px">Every listing is posted by a verified Mulk owner — no brokers, no ads.</div>'+sub+body;
+}
+
+function newsScreen(){
+  var list=(newsLang==="en"?news.en:news.ar).map(function(n){return '<div class="news"><div class="t" '+(newsLang==="ar"?'style="direction:rtl;text-align:right"':'')+'>'+n.t+'</div><div class="m">'+n.m+'</div></div>';}).join("");
+  return '<div class="top"><div class="word">NEWS</div><div class="seg"><button class="'+(newsLang==="en"?"on":"")+'" data-lang="en">EN</button><button class="'+(newsLang==="ar"?"on":"")+'" data-lang="ar">ع</button></div></div><div class="muted" style="font-size:12px;margin:0 2px 10px">GCC real estate &amp; collectibles · refreshed every 15 min</div>'+list;
+}
+
+function assetsScreen(){
+  return '<div class="top"><div class="word">ASSETS</div><button class="curbtn" id="curBtn">'+cur+'</button></div><div class="muted" style="font-size:12px;margin:0 2px 12px">Live at launch: real estate &amp; number plates. More switch on per campaign.</div>'+
+    assets.map(function(a){return '<div class="row '+(a.nm==="Number plates"?"toplate":"")+'" '+(a.nm==="Number plates"?'data-plate="1"':'')+'><div class="ic">'+a.ic+'</div><div><div class="nm">'+a.nm+'</div><div class="ds">'+a.ds+'</div></div><div class="rt">'+(a.soon?'<span class="pill soon">SOON</span>':'<span class="pill live">LIVE</span>')+'</div></div>';}).join("");
+}
+
+function plateScreen(){
+  var mine=owned.map(function(p){return '<div class="row"><div class="ic">🔢</div><div><div class="nm">'+p.n+'</div><div class="ds">'+p.c+' · private</div></div><div class="rt"><div class="nm">'+money(p.usd)+'</div><div class="up" style="font-size:12px">owned</div></div></div>';}).join("");
+  return '<button class="back" id="plateBack">‹ Assets</button>'+
+    '<div class="sec">Your number plates <span class="muted" style="font-weight:600;font-size:12px">'+owned.length+' owned · '+money(owned.reduce(function(a,b){return a+b.usd;},0))+'</span></div>'+mine+
+    '<div class="sec">Design &amp; value any plate</div>'+
+    '<div class="muted" style="font-size:12px;margin:-4px 2px 10px">Pick a country &amp; type, type the number — it rotates in 3D and estimates the market value live, in '+cur+'.</div>'+
+    '<iframe src="https://abuhejji.github.io/mulk-plates/?cur='+cur+'" style="width:100%;height:580px;border:1px solid var(--line);border-radius:14px;background:#070d1a" loading="lazy"></iframe>';
+}
+
+function services(){
+  var items=[["🛡️","Ownership verification","Confirm a seller really owns a property — title deed checked against the registry, at a significant exchange."],["📈","Valuation review","Request a specialist review for a rare asset or disputed value."],["🤝","Off-market concierge","Reach verified buyers &amp; sellers privately, no brokers."],["📄","Document vault","Store deeds, invoices &amp; authenticity certificates."],["🔔","Alerts","Price moves, new comparables, buyer interest."]];
+  return '<div class="top"><div class="word">SERVICES</div></div>'+items.map(function(s){return '<div class="row"><div class="ic">'+s[0]+'</div><div style="flex:1"><div class="nm">'+s[1]+'</div><div class="ds">'+s[2]+'</div></div></div>';}).join("");
+}
+
+function profile(){
+  var pills=CURS.map(function(c){return '<span class="chip '+(cur===c?"on":"")+'" data-cur="'+c+'">'+c+'</span>';}).join("");
+  return '<div class="top"><div class="word">PROFILE</div></div>'+
+    '<div class="card"><div class="nm" style="font-size:16px">Ahmed Buhejji</div><div class="muted" style="font-size:12px;margin-top:2px">member@mulkapp.com</div>'+
+    '<div style="display:flex;justify-content:space-between;border-top:1px solid var(--line);margin-top:12px;padding-top:12px"><span class="muted">Identity (for exchanges)</span><span style="color:var(--gold2);font-weight:700">NOT YET NEEDED</span></div>'+
+    '<div style="display:flex;justify-content:space-between;border-top:1px solid var(--line);margin-top:10px;padding-top:10px"><span class="muted">Plan</span><span style="font-weight:700">Free</span></div></div>'+
+    '<div class="card"><div class="nm" style="font-size:14px">Display currency</div><div class="muted" style="font-size:12px;margin:3px 0 10px">Values &amp; plate valuations show in this currency.</div><div class="chips">'+pills+'</div></div>'+
+    '<div class="card" style="border-color:var(--gold)" id="plusCard"><div style="color:var(--gold2);font-weight:800">Mulk Plus ✦</div><div class="muted" style="font-size:13px;margin-top:4px">Deeper valuations, alerts and the full collectibles suite. '+money(29.99/FX.USD)+'/mo.</div></div>'+
+    '<button class="btn" id="logoutBtn" style="border-color:var(--down);color:var(--down)">Sign out</button>';
+}
+
+var SCREENS={portfolio:portfolio,market:market,news:newsScreen,assets:assetsScreen,plate:plateScreen,profile:profile,services:services};
+var TABS=[["news","News",'<path d="M4 5h16v14H4zM8 9h8M8 13h8M8 17h5"/>'],
+["market","Market",'<path d="M4 19V5M4 19h16M8 16v-5M12 16V8M16 16v-8"/>'],
+["portfolio","Portfolio",'<path d="M3 10l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/>'],
+["assets","Assets",'<path d="M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z"/>'],
+["profile","Profile",'<circle cx="12" cy="8" r="4"/><path d="M4 20a8 8 0 0 1 16 0"/>'],
+["services","Services",'<path d="M12 2a10 10 0 100 20 10 10 0 000-20zM12 8v4l3 2"/>']];
+
+function osmStyle(){return {version:8,sources:{osm:{type:"raster",tiles:["https://a.tile.openstreetmap.org/{z}/{x}/{y}.png","https://b.tile.openstreetmap.org/{z}/{x}/{y}.png"],tileSize:256,attribution:"© OpenStreetMap"}},layers:[{id:"osm",type:"raster",source:"osm",paint:{"raster-brightness-max":0.9,"raster-saturation":-0.3}}]};}
+function mk(cls){var e=document.createElement("div");e.className="mk"+(cls?" "+cls:"");return e;}
+function destroyMaps(){for(var k in maps){try{maps[k].remove();}catch(e){}}maps={};}
+
+function buildMaps(){
+  if(typeof maplibregl==="undefined")return;
+  // Market map
+  var mm=document.getElementById("mktmap");
+  if(mm){
+    var m=new maplibregl.Map({container:"mktmap",style:osmStyle(),center:[50.56,26.19],zoom:10.2,attributionControl:false});
+    m.addControl(new maplibregl.NavigationControl({showCompass:false}),"top-right");
+    m.on("load",function(){
+      props.forEach(function(p){new maplibregl.Marker({element:mk("own")}).setLngLat([p.lng,p.lat]).setPopup(new maplibregl.Popup({offset:14}).setHTML('<div class="pt">'+p.nm+'</div><div class="pd">'+p.area+' · you own</div><div class="pv">'+money(p.usd)+'</div>')).addTo(m);});
+      listings.forEach(function(l){new maplibregl.Marker({element:mk()}).setLngLat([l.lng,l.lat]).setPopup(new maplibregl.Popup({offset:14}).setHTML('<div class="pt">'+l.t+'</div><div class="pd">'+l.area+' · '+l.d+'</div><div class="pv">'+money(l.usd)+'</div>')).addTo(m);});
+    });
+    maps.mktmap=m;
+  }
+  // Property detail map
+  if(openProp!==null){var id="pmap"+openProp,el=document.getElementById(id);if(el){var p=props[openProp];var pm=new maplibregl.Map({container:id,style:osmStyle(),center:[p.lng,p.lat],zoom:13,attributionControl:false,interactive:true});pm.on("load",function(){new maplibregl.Marker({element:mk("own")}).setLngLat([p.lng,p.lat]).addTo(pm);});maps[id]=pm;}}
+}
+
+function renderTabs(){tabbar.style.display=authed?"flex":"none";tabbar.innerHTML=TABS.map(function(t){var active=(tab===t[0]||(tab==="plate"&&t[0]==="assets"));return '<button class="tab '+(active?"on":"")+'" data-tab="'+t[0]+'"><svg viewBox="0 0 24 24">'+t[2]+'</svg>'+t[1]+'</button>';}).join("");}
+function render(){destroyMaps();screen.innerHTML=authed?SCREENS[tab]():auth();renderTabs();screen.scrollTop=0;updatePlus();setTimeout(buildMaps,30);}
+function updatePlus(){var m=document.getElementById("plusPrice"),y=document.getElementById("plusYr");if(m)m.textContent=money(29.99/FX.USD);if(y)y.textContent=money(299/FX.USD);}
+function openSheet(i){openProp=i;document.getElementById("propSheet").innerHTML=propSheet(i);document.getElementById("propOverlay").style.display="flex";setTimeout(buildMaps,30);}
+function closeSheet(){var id="pmap"+openProp;if(maps[id]){try{maps[id].remove();}catch(e){}delete maps[id];}openProp=null;document.getElementById("propOverlay").style.display="none";}
+
+tabbar.addEventListener("click",function(e){var b=e.target.closest(".tab");if(b){tab=b.dataset.tab;openProp=null;render();}});
+screen.addEventListener("click",function(e){
+  if(e.target.id==="loginBtn"||e.target.id==="registerBtn"){authed=true;tab="portfolio";render();return;}
+  if(e.target.id==="logoutBtn"){authed=false;render();return;}
+  var p=e.target.closest(".prop");if(p){openSheet(+p.dataset.i);return;}
+  if(e.target.closest(".toplate")){tab="plate";render();return;}
+  if(e.target.id==="plateBack"){tab="assets";render();return;}
+  var mv=e.target.closest("[data-mv]");if(mv){mktView=mv.dataset.mv;render();return;}
+  var mkt=e.target.closest("[data-mkt]");if(mkt){mktMarket=mkt.dataset.mkt;render();return;}
+  var lg=e.target.closest("[data-lang]");if(lg){newsLang=lg.dataset.lang;render();return;}
+  var cc=e.target.closest("[data-cur]");if(cc){cur=cc.dataset.cur;render();return;}
+  if(e.target.id==="curBtn"){var i=CURS.indexOf(cur);cur=CURS[(i+1)%CURS.length];render();return;}
+  if(e.target.closest("#plusCard")){document.getElementById("plusOverlay").style.display="flex";}
+});
+document.getElementById("propSheet").addEventListener("click",function(e){if(e.target.id==="propClose")closeSheet();});
+document.getElementById("propOverlay").addEventListener("click",function(e){if(e.target.id==="propOverlay")closeSheet();});
+document.getElementById("plusClose").addEventListener("click",function(){document.getElementById("plusOverlay").style.display="none";});
+render();
+</script>
+</body>
+</html>
